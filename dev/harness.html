@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" style="--vscode-editor-background: #1e1e1e; --vscode-editor-foreground: #d4d4d4; --vscode-foreground: #cccccc; --vscode-input-background: #3c3c3c; --vscode-panel-border: #444;">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../media/viewer.css">
+<title>PDF Themed Viewer harness</title>
+<script>
+  const params = new URLSearchParams(location.search);
+  const settings = {
+    theme: params.get("theme") || "auto",
+    customColors: { foreground: "#d4d4d4", background: "#1e1e1e" },
+    keepColoredText: params.get("keep") !== "0",
+    defaultZoom: "page-width",
+  };
+  window.__vscodeMock = {
+    postMessage(msg) {
+      if (msg.type === "ready") {
+        window.postMessage({ type: "settings", settings });
+        const file = params.get("file") || "sample.pdf";
+        fetch(file)
+          .then((r) => r.arrayBuffer())
+          .then((buf) => window.postMessage({ type: "load", data: new Uint8Array(buf), name: file.split("/").pop() }));
+      } else if (msg.type === "setTheme") {
+        settings.theme = msg.theme;
+        window.postMessage({ type: "settings", settings: { ...settings } });
+      } else if (msg.type === "openLink") {
+        console.log("openLink", msg.url);
+      }
+    },
+  };
+</script>
+</head>
+<body>
+<div id="app" data-pdfjs="../media/pdfjs"></div>
+<script type="module" src="../media/viewer.js"></script>
+</body>
+</html>

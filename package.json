@@ -1,0 +1,129 @@
+{
+  "name": "pdf-themed-viewer",
+  "displayName": "PDF Themed Viewer",
+  "description": "PDF viewer that recolors text and page background to match your theme while leaving images untouched.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/illfixit/pdf-themed-viewer.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "pdf",
+    "dark mode",
+    "theme",
+    "viewer"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "pdfThemed.viewer",
+        "displayName": "PDF Themed Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pdfThemed.cycleTheme",
+        "title": "Cycle Theme",
+        "category": "PDF Themed Viewer"
+      },
+      {
+        "command": "pdfThemed.selectTheme",
+        "title": "Select Theme",
+        "category": "PDF Themed Viewer"
+      }
+    ],
+    "configuration": {
+      "title": "PDF Themed Viewer",
+      "properties": {
+        "pdfThemed.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "original",
+            "dark",
+            "darker",
+            "sepia",
+            "solarized-dark",
+            "solarized-light",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "Use the current VS Code editor foreground and background colors.",
+            "Show the PDF as authored.",
+            "Light grey text on a dark grey page.",
+            "Grey text on a black page.",
+            "Dark brown text on a warm paper page.",
+            "Solarized dark palette.",
+            "Solarized light palette.",
+            "Use pdfThemed.customColors."
+          ],
+          "default": "auto",
+          "description": "How text and page background are recolored. Images are never changed."
+        },
+        "pdfThemed.customColors": {
+          "type": "object",
+          "properties": {
+            "foreground": {
+              "type": "string",
+              "description": "Color that black text becomes, as #rrggbb."
+            },
+            "background": {
+              "type": "string",
+              "description": "Color that the white page becomes, as #rrggbb."
+            }
+          },
+          "default": {
+            "foreground": "#d4d4d4",
+            "background": "#1e1e1e"
+          },
+          "description": "Colors used when pdfThemed.theme is \"custom\"."
+        },
+        "pdfThemed.keepColoredText": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep the hue of colored text and shapes (links, headings, chart lines) and only adapt their lightness. When off, every vector color becomes a shade between foreground and background."
+        },
+        "pdfThemed.defaultZoom": {
+          "type": "string",
+          "enum": [
+            "page-width",
+            "page-fit",
+            "100"
+          ],
+          "default": "page-width",
+          "description": "Initial zoom when a PDF is opened."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "copy-pdfjs": "node scripts/copy-pdfjs.mjs",
+    "vscode:prepublish": "npm run copy-pdfjs",
+    "package": "vsce package --skip-license",
+    "sample": "node scripts/make-sample.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.9.2",
+    "pdf-lib": "^1.17.1"
+  },
+  "type": "commonjs"
+}
