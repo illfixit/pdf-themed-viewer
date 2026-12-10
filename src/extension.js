@@ -32,7 +32,12 @@ class PdfEditorProvider {
     this.panels.add(panel);
     this.activePanel = panel;
 
-    const sendFile = async () => {
+    let lastSent;
+    const sendFile = async ({ force = false } = {}) => {
+      const stat = await vscode.workspace.fs.stat(document.uri);
+      const version = `${stat.mtime}:${stat.size}`;
+      if (!force && version === lastSent) return;
+      lastSent = version;
       const data = Uint8Array.from(await vscode.workspace.fs.readFile(document.uri));
       panel.webview.postMessage({ type: "load", data, name: document.uri.path.split("/").pop() });
     };
@@ -61,7 +66,7 @@ class PdfEditorProvider {
     panel.webview.onDidReceiveMessage(async (msg) => {
       if (msg.type === "ready") {
         panel.webview.postMessage({ type: "settings", settings: readSettings() });
-        await sendFile().catch((err) =>
+        await sendFile({ force: true }).catch((err) =>
           panel.webview.postMessage({ type: "error", message: String(err) }),
         );
       } else if (msg.type === "setTheme" && THEMES.includes(msg.theme)) {

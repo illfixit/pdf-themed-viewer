@@ -152,6 +152,7 @@ async function openDocument({ keepPosition }) {
     wasmUrl: pdfjsBase + "wasm/",
     iccUrl: pdfjsBase + "iccs/",
     isEvalSupported: false,
+    useWorkerFetch: false,
   });
   let doc;
   try {
@@ -193,6 +194,7 @@ function applyChromeColors() {
 function buildPages(pages) {
   state.observer?.disconnect();
   for (const entry of state.pages) entry.renderTask?.cancel();
+  state.rendering = null;
   ui.pagesEl.replaceChildren();
   state.pages = pages.map((page, index) => {
     const base = page.getViewport({ scale: 1 });
@@ -214,8 +216,8 @@ function buildPages(pages) {
         const p = state.pages[Number(e.target.dataset.index)];
         if (!p) continue;
         p.visible = e.isIntersecting;
-        if (p.visible) renderPage(p);
       }
+      scheduleRender();
     },
     { root: ui.scroller, rootMargin: "100% 0px" },
   );
@@ -231,12 +233,45 @@ function layoutPages() {
   }
 }
 
+const MAX_CANVAS_PIXELS = 16_777_216;
+
+function scheduleRender() {
+  if (state.rendering) {
+    if (state.rendering.renderingScale !== state.scale) state.rendering.renderTask?.cancel();
+    return;
+  }
+  const scroller = ui.scroller;
+  const center = scroller.scrollTop + scroller.clientHeight / 2;
+  let best = null;
+  let bestDistance = Infinity;
+  for (const p of state.pages) {
+    if (!p.visible || p.renderedScale === state.scale) continue;
+    const top = p.el.offsetTop;
+    const bottom = top + p.el.offsetHeight;
+    const distance = center < top ? top - center : center > bottom ? center - bottom : 0;
+    if (distance < bestDistance) {
+      best = p;
+      bestDistance = distance;
+    }
+  }
+  if (!best) return;
+  state.rendering = best;
+  renderPage(best).finally(() => {
+    if (state.rendering === best) state.rendering = null;
+    scheduleRender();
+  });
+}
+
 async function renderPage(p) {
   if (p.renderedScale === state.scale || !state.doc) return;
   p.renderTask?.cancel();
   const scale = state.scale;
+  p.renderingScale = scale;
   const viewport = p.page.getViewport({ scale });
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(
+    window.devicePixelRatio || 1,
+    Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, viewport.width * viewport.height)),
+  );
   const canvas = document.createElement("canvas");
   canvas.width = Math.floor(viewport.width * dpr);
   canvas.height = Math.floor(viewport.height * dpr);
@@ -365,7 +400,7 @@ function applyZoom(position) {
     }
   }
   restorePosition(pos);
-  for (const p of state.pages) if (p.visible) renderPage(p);
+  scheduleRender();
 }
 
 function currentPosition() {
@@ -463,7 +498,14 @@ function buildUi() {
     if (p) refs.scroller.scrollTop = p.el.offsetTop - 8;
     refs.pageInput.blur();
   });
-  refs.scroller.addEventListener("scroll", updatePageNumber, { passive: true });
+  refs.scroller.addEventListener(
+    "scroll",
+    () => {
+      updatePageNumber();
+      scheduleRender();
+    },
+    { passive: true },
+  );
   refs.scroller.addEventListener(
     "wheel",
     (e) => {
