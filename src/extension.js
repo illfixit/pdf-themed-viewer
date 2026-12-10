@@ -105,6 +105,16 @@ class PdfEditorProvider {
 </head>
 <body>
 <div id="app" data-pdfjs="${asset("pdfjs")}"></div>
+<script nonce="${nonce}">
+window.addEventListener("error", (e) => {
+  if (document.querySelector("#app .toolbar")) return;
+  const div = document.createElement("pre");
+  div.style.cssText = "color: var(--vscode-errorForeground); padding: 12px; white-space: pre-wrap;";
+  div.textContent = "PDF Themed Viewer failed to start: " + (e.message || e.error || "unknown error") +
+    "\\n" + (e.filename || "") + "\\n\\n" + navigator.userAgent;
+  document.body.append(div);
+}, true);
+</script>
 <script nonce="${nonce}" type="module" src="${asset("viewer.js")}"></script>
 </body>
 </html>`;

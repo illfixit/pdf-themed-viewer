@@ -1,4 +1,4 @@
-import * as pdfjsLib from "./pdfjs/pdf.min.mjs";
+import * as pdfjsLib from "./pdfjs/pdf.min.js";
 import { makeRecolor, resolvePalette, PALETTES } from "./recolor.js";
 
 const { OPS } = pdfjsLib;
@@ -54,6 +54,12 @@ new MutationObserver(() => {
   }
 }).observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
 
+window.addEventListener("unhandledrejection", (event) => {
+  const err = event.reason;
+  if (err?.name === "RenderingCancelledException") return;
+  showError(err?.message ?? String(err), "Viewer error");
+});
+
 vscode.postMessage({ type: "ready" });
 
 function cssVar(name) {
@@ -66,7 +72,7 @@ function paletteKey() {
 }
 
 async function setupWorker() {
-  const workerUrl = pdfjsBase + "pdf.worker.min.mjs";
+  const workerUrl = pdfjsBase + "pdf.worker.min.js";
   try {
     const source = await (await fetch(workerUrl)).text();
     pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(
@@ -233,7 +239,10 @@ async function renderPage(p) {
   try {
     await task.promise;
   } catch (err) {
-    if (err?.name !== "RenderingCancelledException") console.error(err);
+    if (err?.name !== "RenderingCancelledException") {
+      console.error(err);
+      showError(err?.message ?? String(err), `Could not render page ${p.index + 1}`);
+    }
     return;
   }
   if (p.renderTask !== task) return;
@@ -378,8 +387,8 @@ function updatePageNumber() {
   if (pos && document.activeElement !== ui.pageInput) ui.pageInput.value = String(pos.index + 1);
 }
 
-function showError(message) {
-  ui.error.textContent = `Could not open PDF: ${message}`;
+function showError(message, prefix = "Could not open PDF") {
+  ui.error.textContent = `${prefix}: ${message}`;
   ui.error.hidden = false;
 }
 

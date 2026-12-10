@@ -9,8 +9,13 @@ const dest = join(root, "media", "pdfjs");
 rmSync(dest, { recursive: true, force: true });
 mkdirSync(dest, { recursive: true });
 
-for (const file of ["build/pdf.min.mjs", "build/pdf.worker.min.mjs", "LICENSE"]) {
-  cpSync(join(src, file), join(dest, file.split("/").pop()));
+const files = {
+  "legacy/build/pdf.min.mjs": "pdf.min.js",
+  "legacy/build/pdf.worker.min.mjs": "pdf.worker.min.js",
+  LICENSE: "LICENSE",
+};
+for (const [from, to] of Object.entries(files)) {
+  cpSync(join(src, from), join(dest, to));
 }
 for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
   cpSync(join(src, dir), join(dest, dir), { recursive: true });

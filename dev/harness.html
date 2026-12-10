@@ -6,6 +6,17 @@
 <title>PDF Themed Viewer harness</title>
 <script>
   const params = new URLSearchParams(location.search);
+  if (params.get("old") === "1") {
+    delete Map.prototype.getOrInsertComputed;
+    delete Map.prototype.getOrInsert;
+    delete WeakMap.prototype.getOrInsertComputed;
+    delete WeakMap.prototype.getOrInsert;
+    delete Promise.try;
+    delete Uint8Array.fromBase64;
+    delete Uint8Array.prototype.toBase64;
+    delete Uint8Array.prototype.toHex;
+    delete Math.sumPrecise;
+  }
   const settings = {
     theme: params.get("theme") || "auto",
     customColors: { foreground: "#d4d4d4", background: "#1e1e1e" },
