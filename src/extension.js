@@ -33,7 +33,7 @@ class PdfEditorProvider {
     this.activePanel = panel;
 
     const sendFile = async () => {
-      const data = await vscode.workspace.fs.readFile(document.uri);
+      const data = Uint8Array.from(await vscode.workspace.fs.readFile(document.uri));
       panel.webview.postMessage({ type: "load", data, name: document.uri.path.split("/").pop() });
     };
 

@@ -29,8 +29,13 @@ const workerReady = setupWorker();
 window.addEventListener("message", (event) => {
   const msg = event.data;
   if (msg?.type === "load") {
-    state.bytes = msg.data instanceof Uint8Array ? msg.data : new Uint8Array(msg.data);
+    const bytes = toBytes(msg.data);
     ui.title.textContent = msg.name ?? "";
+    if (!bytes?.length) {
+      showError("the viewer received no file data");
+      return;
+    }
+    state.bytes = bytes;
     openDocument({ keepPosition: state.doc !== null });
   } else if (msg?.type === "settings") {
     const before = paletteKey();
@@ -61,6 +66,15 @@ window.addEventListener("unhandledrejection", (event) => {
 });
 
 vscode.postMessage({ type: "ready" });
+
+function toBytes(data) {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  if (Array.isArray(data)) return Uint8Array.from(data);
+  if (data?.type === "Buffer" && Array.isArray(data.data)) return Uint8Array.from(data.data);
+  return null;
+}
 
 function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name);
